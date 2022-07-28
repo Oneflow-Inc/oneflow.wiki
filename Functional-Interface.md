@@ -1,27 +1,27 @@
-functional接口与pytorch的nn.functional接口是对应的，其设计理念是尽可能无状态，调用方式简单高效，且不需要额外的上下文（指的是不需要先构造op）。其存在以下一些优点，
+functional接口与pytorch的nn.functional接口是对应的，其设计理念是无状态、简单高效且不需要额外的上下文（指的是不需要先构造op）。其存在以下一些优点，
 
 - 高效的参数解析过程
 
-  functional接口直接从C++导出到Python，其参数会自动完成从Python的object对象到functional接口指定的C++类型的转换，整个过程都在C++中完成。相比之前op执行前需要在Python中查询得到属性类型，然后将属性转换到对应类型之后再构造cfg::AttrVal的方式，新的方式理论上更加高效。
+  functional接口直接从C++导出到Python，其参数会自动完成从Python对象到functional接口指定的C++类型的转换，整个过程都在C++中完成。相比之前op执行前需要在Python中查询得到属性类型，然后将属性转换到对应类型之后再构造cfg::AttrVal的方式，functional接口会更加高效。
 
 - 全局静态算子
 
-  functional接口被设计为尽可能无状态的，所以我们可以使用静态算子，配合动态属性来支持不同情况下的计算，避免算子重复构建。
+  functional接口被设计为尽可能无状态的，所以我们可以在functional接口的实现中使用静态算子，配合动态属性来支持不同情况下的计算，避免重复构建算子。
 
 - 参数更明确
 
-  functional接口的参数都是具名的，也指定了参数类型，相比之前op调用的方式，输入参数非常明确，参数类型也不会传递出错。
+  functional接口的参数都是具名的，也指定了参数类型，相比之前调用op的方式，输入参数更明确，有效避免传参错误。
 
 - C++和Python可复用
 
-  functional接口可以通过pybind导出到Python，也可以直接在C++中使用，比如在gradient function中就可以直接使用，而不再需要创建OpExpr了。
+  functional接口可以通过pybind导出到Python中使用，也可以直接在C++中使用，比如可以直接在gradient function中使用。
 
 下文主要介绍如何新增一个functional接口，主要分成两个步骤。
 
 - 首先我们需要为接口增加一个函数执行体。
 - 在functional_api.yaml文件中增加自动生成接口的配置信息。
 
-所有为functional接口增加的函数执行体目前都放在目录`oneflow/core/functional/impl`中。函数执行体被设计为类或结构体，持有一个或多个op，在构造函数中应该把所有需要的op都构建好，通常只需要声明op的输入和输出key和count，属性则可以省略。同时函数执行体需要实现`operator()`接口，在这个接口中调用op完成计算。
+所有为functional接口增加的函数执行体目前都放在目录`oneflow/core/functional/impl`中。函数执行体被设计为类或结构体，持有一个或多个op，在构造函数中应该把所有需要的op都构建好，通常只需要声明op的输入和输出key和count，属性则可以省略。同时函数执行体需要实现`operator() const`接口，在这个接口中调用op完成计算。
 
 ```c++
 class ScalarAddFunctor {
@@ -62,7 +62,7 @@ class ScalarAddFunctor {
   y = F.scalar_add(x, 1.0)
   ```
 
-函数执行体定义完成后，需要将其注册到Function Library。
+函数执行体定义完成后，需要将其注册到FunctionLibrary。
 
 ```c++
 ONEFLOW_FUNCTION_LIBRARY(m) {
