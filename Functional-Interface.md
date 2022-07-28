@@ -106,9 +106,11 @@ ONEFLOW_FUNCTION_LIBRARY(m) {
 
 上面的接口自动导出到python中后，可以在python中这么使用，
 ```python
-F.add_scalar(x, 1)
-F.add_scalar(x, alpha=1)
-F.add_scalar(x=x, alpha=1)
+import oneflow as flow
+
+flow._C.add_scalar(x, 1)
+flow._C.add_scalar(x, alpha=1)
+flow._C.add_scalar(x=x, alpha=1)
 ```
 
 signature在书写时也有几点注意事项：
@@ -129,9 +131,9 @@ signature在书写时也有几点注意事项：
   则合法的使用方式如下，
 
   ```python
-  y = F.add_scalar(x)  # alpha is 1 by default
-  y = F.add_scalar(x, alpha=1)
-  y = F.add_scalar(x=x, alpha=1)
+  y = flow._C.add_scalar(x)  # alpha is 1 by default
+  y = flow._C.add_scalar(x, alpha=1)
+  y = flow._C.add_scalar(x=x, alpha=1)
   ```
 
 同时目前也支持多个signatures（支持函数重载）的情况，比如
